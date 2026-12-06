@@ -41,9 +41,9 @@ Render provides free Docker web service hosting with automatic HTTPS and WebSock
    - Connect your repository: `https://github.com/Minaty001/and9`.
 
 2. **Render automatic detection**:
-   - Render automatically reads `render.yaml` or you can manually select **Docker** as the Runtime.
-   - Set **Dockerfile Path**: `backend/Dockerfile`
-   - Set **Docker Context**: `backend`
+   - Render automatically reads the root `render.yaml`, or manually select **Docker**.
+   - Set **Dockerfile Path**: `Dockerfile`
+   - Set **Docker Context**: `.`
 
 3. **Configure Environment Variables**:
    In Render Dashboard under **Environment**:
@@ -55,6 +55,7 @@ Render provides free Docker web service hosting with automatic HTTPS and WebSock
 4. **Verify Render Deployment**:
    - Render gives you a public URL (e.g. `https://jarvis-backend.onrender.com`).
    - Check health: `https://jarvis-backend.onrender.com/health` → `{"status": "healthy"}`
+   - Check liveness: `https://jarvis-backend.onrender.com/health/live`
    - WebSocket URL: `wss://jarvis-backend.onrender.com/ws`
 
 ---
@@ -66,8 +67,11 @@ Render provides free Docker web service hosting with automatic HTTPS and WebSock
 ```bash
 cd jarvis/backend
 
-# Build the Docker image
+# Build the Docker image (lean runtime; music search is optional)
 docker build -t jarvis-backend:latest .
+
+# Optional: enable local semantic music search (pulls PyTorch)
+# docker build -f Dockerfile.music -t jarvis-backend:music .
 
 # Run container detached on port 8000
 docker run -d \

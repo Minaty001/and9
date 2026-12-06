@@ -1,21 +1,13 @@
+# Runtime dependencies for the Jarvis backend.
+# Keep this list lean: Render free instances build slowly and fail on
+# multi-GB wheels. Semantic music search is optional, see
+# requirements-music.txt.
+
 fastapi>=0.110.0
 uvicorn[standard]>=0.28.0
 pydantic>=2.6.0
 pydantic-settings>=2.2.0
 httpx>=0.27.0
 websockets>=12.0
-sqlalchemy>=2.0.0
 psycopg2-binary>=2.9.9
-supabase>=2.3.0
-postgrest>=0.13.0
-alembic>=1.13.0
 python-dotenv>=1.0.0
-pytest>=8.0.0
-pytest-asyncio>=0.23.0
-
-# Semantic retrieval (music vector DB). Install torch from the CPU index to
-# avoid pulling ~2GB of CUDA wheels:
-#   uv pip install --extra-index-url https://download.pytorch.org/whl/cpu \
-#       --index-strategy unsafe-best-match torch chromadb sentence-transformers
-chromadb>=1.0.0
-sentence-transformers>=3.0.0

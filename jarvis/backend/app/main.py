@@ -60,30 +60,56 @@ app.include_router(ws_router)
 app.include_router(providers_router)
 app.include_router(api_router)
 
-# Mount Desktop WebApp Static Directory
+# Mount the optional desktop web UI.
 import os
 
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-webapp_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "webapp"))
-if os.path.exists(webapp_dir):
+
+def _resolve_webapp_dir() -> str | None:
+    """Find the webapp directory across local, Docker and Render layouts."""
+    candidates: list[str] = []
+    configured = os.getenv("JARVIS_WEBAPP_DIR")
+    if configured:
+        candidates.append(configured)
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates.extend([
+        os.path.abspath(os.path.join(here, "..", "..", "webapp")),  # repo/jarvis/webapp
+        os.path.abspath(os.path.join(here, "..", "webapp")),
+        "/app/jarvis/webapp",                                      # root Dockerfile
+        "/webapp",
+        os.path.abspath("webapp"),
+        os.path.abspath(os.path.join("jarvis", "webapp")),
+    ])
+
+    for candidate in candidates:
+        if os.path.isfile(os.path.join(candidate, "index.html")):
+            return candidate
+    return None
+
+
+webapp_dir = _resolve_webapp_dir()
+if webapp_dir:
     webapp_index = os.path.join(webapp_dir, "index.html")
 
     @app.get("/webapp/", include_in_schema=False)
     async def webapp_index_page():
-        # Return the small shell directly.  This avoids the HTML-directory
-        # fallback in Starlette StaticFiles, which can leave ASGI test clients
-        # waiting indefinitely while resolving a directory URL.
+        # Return the shell directly.  This avoids the HTML-directory fallback
+        # in Starlette StaticFiles, which can leave ASGI clients waiting while
+        # resolving a directory URL.
         with open(webapp_index, encoding="utf-8") as index_file:
             return HTMLResponse(content=index_file.read())
 
     app.mount("/webapp", StaticFiles(directory=webapp_dir), name="webapp")
+else:
+    logger.info("Webapp directory not found; serving API only.")
 
 @app.get("/", tags=["System"])
 @app.head("/", tags=["System"])
 async def root_redirect():
-    if os.path.exists(webapp_dir):
+    if webapp_dir:
         return RedirectResponse(url="/webapp/")
     return {"status": "healthy", "service": "jarvis-backend", "version": "1.0.0"}
 

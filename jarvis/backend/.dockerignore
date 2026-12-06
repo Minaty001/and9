@@ -1,0 +1,9 @@
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+venv
+tests
+*.sqlite3
+jarvis_memory.db
+.env

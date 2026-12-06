@@ -6,12 +6,14 @@ services:
     dockerContext: .
     region: singapore
     plan: free
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /health
     envVars:
       - key: PORT
         value: 8000
       - key: JARVIS_DB_PATH
         value: jarvis_memory.db
+      - key: JARVIS_WEBAPP_DIR
+        value: /app/jarvis/webapp
       - key: ALLOWED_ORIGINS
         value: "*"
       - key: GROQ_API_KEY

@@ -1,0 +1,12 @@
+# Optional semantic music retrieval stack (local/desktop use only).
+# These pull PyTorch and a large embedding model. Do NOT install them on a
+# small cloud instance; app/retrieval/music_index.py degrades gracefully
+# when they are absent.
+#
+# For CPU-only installs use:
+#   pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+#       -r requirements-music.txt
+
+-r requirements.txt
+chromadb>=1.0.0
+sentence-transformers>=3.0.0
