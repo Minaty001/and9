@@ -1,28 +1,45 @@
 package com.jarvis.assistant.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.jarvis.assistant.ui.components.PermissionCard
 import com.jarvis.assistant.ui.components.PrimaryButton
 import com.jarvis.assistant.ui.components.ScreenTopBar
 import com.jarvis.assistant.ui.permissions.AllPermissions
 import com.jarvis.assistant.ui.permissions.GrantKind
 import com.jarvis.assistant.ui.permissions.JarvisPermission
-import com.jarvis.assistant.ui.theme.*
+import com.jarvis.assistant.ui.theme.JarvisCyan
+import com.jarvis.assistant.ui.theme.JarvisGreen
+import com.jarvis.assistant.ui.theme.JarvisOutline
+import com.jarvis.assistant.ui.theme.JarvisSpacing
+import com.jarvis.assistant.ui.theme.JarvisTextMuted
+import com.jarvis.assistant.ui.theme.JarvisTextSecondary
 
 @Composable
 fun OnboardingScreen(
@@ -32,7 +49,6 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
 
-    // Map permission id -> current granted status
     val grantedById = mapOf(
         "microphone" to permissionState.isMicrophoneGranted,
         "notifications" to permissionState.isNotificationGranted,
@@ -45,7 +61,6 @@ fun OnboardingScreen(
         "digital_assistant" to permissionState.isDigitalAssistant
     )
 
-    // Runtime permission launcher (batched request)
     val runtimeLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
@@ -98,33 +113,51 @@ fun OnboardingScreen(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(JarvisSpacing.md))
+
         ScreenTopBar(
             title = "Welcome to JARVIS",
-            subtitle = "Grant the permissions below to activate your always-ready assistant."
+            subtitle = "Grant access below to activate your always-ready assistant."
         )
 
         val granted = permissionState.grantedCount
         val total = AllPermissions.list.size
-        LinearProgressIndicator(
-            progress = granted.toFloat() / total,
-            color = JarvisBlue,
-            trackColor = JarvisCard,
-            modifier = Modifier.fillMaxWidth().height(6.dp).padding(vertical = 8.dp)
-        )
-        Text(
-            "$granted of $total permissions granted",
-            color = JarvisTextSecondary,
-            fontSize = 12.sp
-        )
+        val progress = if (total > 0) granted.toFloat() / total else 0f
 
-        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = JarvisSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LinearProgressIndicator(
+                progress = { progress },
+                color = if (permissionState.allRequiredGranted) JarvisGreen else JarvisCyan,
+                trackColor = JarvisOutline,
+                modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(999.dp))
+            )
+            Spacer(Modifier.width(JarvisSpacing.sm))
+            Text(
+                text = "$granted/$total",
+                style = MaterialTheme.typography.labelMedium,
+                color = JarvisTextSecondary
+            )
+        }
+
+        Text(
+            text = if (permissionState.allRequiredGranted) {
+                "All required access granted."
+            } else {
+                "Required permissions are marked below."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = JarvisTextMuted,
+            modifier = Modifier.padding(top = JarvisSpacing.xs)
+        )
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f)
+            verticalArrangement = Arrangement.spacedBy(JarvisSpacing.xs),
+            contentPadding = PaddingValues(vertical = JarvisSpacing.md),
+            modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
             items(AllPermissions.list) { perm ->
                 PermissionCard(
@@ -135,16 +168,21 @@ fun OnboardingScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
         PrimaryButton(
-            text = if (permissionState.allRequiredGranted) "Continue" else "Grant required permissions ($granted/$total)",
+            text = if (permissionState.allRequiredGranted) {
+                "Continue"
+            } else {
+                "Grant required permissions ($granted/$total)"
+            },
             onClick = {
                 onRefresh()
                 if (permissionState.allRequiredGranted) onContinue()
             },
             modifier = Modifier.fillMaxWidth()
         )
-        // Auto-advance once every required permission is actually granted.
+
+        Spacer(Modifier.height(JarvisSpacing.md))
+
         LaunchedEffect(permissionState.allRequiredGranted) {
             if (permissionState.allRequiredGranted) onContinue()
         }

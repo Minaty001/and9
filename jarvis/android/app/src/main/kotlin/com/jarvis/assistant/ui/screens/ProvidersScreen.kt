@@ -1,24 +1,46 @@
 package com.jarvis.assistant.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jarvis.assistant.ui.components.ConnectionPill
-import com.jarvis.assistant.ui.theme.*
 import com.jarvis.assistant.ui.JarvisUiState
+import com.jarvis.assistant.ui.components.ConnectionPill
+import com.jarvis.assistant.ui.components.EmptyState
+import com.jarvis.assistant.ui.components.JarvisCard
+import com.jarvis.assistant.ui.theme.JarvisSpacing
+import com.jarvis.assistant.ui.components.ScreenHeader
+import com.jarvis.assistant.ui.components.StatusBadge
+import com.jarvis.assistant.ui.theme.JarvisCyan
+import com.jarvis.assistant.ui.theme.JarvisSurfaceElevated
+import com.jarvis.assistant.ui.theme.JarvisTextMuted
+import com.jarvis.assistant.ui.theme.JarvisTextPrimary
+import com.jarvis.assistant.ui.theme.JarvisTextSecondary
 
 @Composable
 fun ProvidersScreen(
@@ -26,66 +48,140 @@ fun ProvidersScreen(
     onBack: () -> Unit,
     onSelectProvider: (String) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = JarvisCyan)
-                }
-                Text("LLM Providers", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Spacer(Modifier.weight(1f))
-                ConnectionPill(uiState.connectionState)
-            }
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        ScreenHeader(
+            title = "LLM Providers",
+            subtitle = "Choose the model that powers JARVIS",
+            onBack = onBack,
+            trailing = { ConnectionPill(uiState.connectionState) }
+        )
 
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Connected gateway: ${uiState.backendUrl}",
-                color = JarvisTextSecondary,
-                fontSize = 12.sp
-            )
-            if (uiState.providersLoading) {
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        strokeWidth = 2.dp,
-                        color = JarvisBlue,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Fetching providers…", color = JarvisTextSecondary, fontSize = 12.sp)
-                }
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = JarvisSurfaceElevated,
+            modifier = Modifier.fillMaxWidth().padding(vertical = JarvisSpacing.xs)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Text(
+                    "GATEWAY",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = JarvisTextMuted
+                )
+                Text(
+                    uiState.backendUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JarvisTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Spacer(Modifier.height(12.dp))
+        }
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
+        if (uiState.providersLoading) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(vertical = JarvisSpacing.sm)
             ) {
-            items(uiState.providers) { provider ->
-                val isActive = provider == uiState.activeProvider
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isActive) JarvisBlue.copy(alpha = 0.12f) else JarvisCard,
-                    onClick = { onSelectProvider(provider) },
-                    border = if (isActive) BorderStroke(2.dp, JarvisBlue) else null,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(provider, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                            Text(
-                                if (isActive) "Active — ${uiState.activeModel}" else "Tap to activate",
-                                color = if (isActive) JarvisBlue else JarvisTextSecondary,
-                                fontSize = 12.sp
-                            )
-                        }
-                        if (isActive) {
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = JarvisBlue)
-                        }
-                    }
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    color = JarvisCyan,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(JarvisSpacing.xs))
+                Text(
+                    "Fetching providers\u2026",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JarvisTextSecondary
+                )
+            }
+        }
+
+        if (uiState.providers.isEmpty() && !uiState.providersLoading) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                EmptyState(
+                    icon = Icons.Filled.Cloud,
+                    title = "No providers found",
+                    message = "Check the backend gateway, then try again."
+                )
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(JarvisSpacing.xs),
+                contentPadding = PaddingValues(vertical = JarvisSpacing.xs),
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                items(uiState.providers) { provider ->
+                    ProviderRow(
+                        provider = provider,
+                        isActive = provider == uiState.activeProvider,
+                        model = uiState.activeModel,
+                        onClick = { onSelectProvider(provider) }
+                    )
                 }
+            }
+        }
+
+        Spacer(Modifier.height(JarvisSpacing.md))
+    }
+}
+
+@Composable
+private fun ProviderRow(
+    provider: String,
+    isActive: Boolean,
+    model: String,
+    onClick: () -> Unit
+) {
+    JarvisCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isActive) {
+                    JarvisCyan.copy(alpha = 0.14f)
+                } else {
+                    JarvisSurfaceElevated
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Filled.Cloud,
+                        contentDescription = null,
+                        tint = if (isActive) JarvisCyan else JarvisTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(JarvisSpacing.sm))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    provider.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = JarvisTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (isActive) "Active \u00b7 $model" else "Tap to activate",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isActive) JarvisCyan else JarvisTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (isActive) {
+                Spacer(Modifier.width(JarvisSpacing.xs))
+                StatusBadge("Active", JarvisCyan)
+                Spacer(Modifier.width(JarvisSpacing.xs))
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = JarvisCyan,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

@@ -7,31 +7,36 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.jarvis.assistant.ui.theme.JarvisBg
+import com.jarvis.assistant.ui.theme.JarvisCyan
+import com.jarvis.assistant.ui.theme.JarvisGreen
+import com.jarvis.assistant.ui.theme.LocalReducedMotion
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Cosmic particle network background — drifting cyan/green nodes with
- * proximity links, inspired by the JARVIS "Kinetic Cosmic Merge Core" design.
+ * Ambient particle network used behind the main surfaces.
  *
- * Performance: 24 nodes, squared-distance linking (no sqrt), no per-node halo
- * circles, and the whole animation freezes while the app is backgrounded.
+ * Deliberately restrained: low alpha, few nodes, no scanning lines or glitch
+ * effects. Freezes when the app is backgrounded and when the user has asked
+ * the system to remove animations.
  */
 @Composable
 fun CosmicBackground(modifier: Modifier = Modifier) {
@@ -44,27 +49,28 @@ fun CosmicBackground(modifier: Modifier = Modifier) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    val reducedMotion = LocalReducedMotion.current
 
     val rng = remember { Random(42) }
     val nodes = remember {
-        List(24) { _ ->
+        List(20) { _ ->
             Node(
                 x = rng.nextFloat(),
                 y = rng.nextFloat(),
                 speed = 0.015f + rng.nextFloat() * 0.03f,
-                size = 1.5f + rng.nextFloat() * 2.5f,
+                size = 1.2f + rng.nextFloat() * 2.0f,
                 phase = rng.nextFloat() * 6.28f,
-                cyan = rng.nextFloat() > 0.4f
+                cyan = rng.nextFloat() > 0.45f
             )
         }
     }
 
-    if (resumed) {
+    if (resumed && !reducedMotion) {
         val transition = rememberInfiniteTransition(label = "cosmic")
         val value by transition.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(60000, easing = LinearEasing), RepeatMode.Restart),
+            animationSpec = infiniteRepeatable(tween(90000, easing = LinearEasing), RepeatMode.Restart),
             label = "drift"
         )
         CosmicCanvas(modifier, nodes, value)
@@ -78,14 +84,15 @@ private fun CosmicCanvas(modifier: Modifier, nodes: List<Node>, value: Float) {
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val radiusSq = ((w * h).let { kotlin.math.sqrt(it) } * 0.05f).let { it * it }
+        val linkRadius = (kotlin.math.sqrt(w * h) * 0.05f)
+        val linkRadiusSq = linkRadius * linkRadius
 
         for (i in nodes.indices) {
             val n = nodes[i]
             val px = (n.x + sin((value * 0.01f + n.phase) * n.speed) * 0.08f) * w
             val py = (n.y + cos((value * 0.008f + n.phase) * n.speed) * 0.08f) * h
-            val pulse = 0.6f + 0.4f * sin(value * 0.05f + n.phase)
-            val color = if (n.cyan) Color(0xFF00FFCC) else Color(0xFF00CC88)
+            val pulse = 0.55f + 0.45f * sin(value * 0.05f + n.phase)
+            val color = if (n.cyan) JarvisCyan else JarvisGreen
 
             for (j in i + 1 until nodes.size) {
                 val m = nodes[j]
@@ -93,9 +100,9 @@ private fun CosmicCanvas(modifier: Modifier, nodes: List<Node>, value: Float) {
                 val qy = (m.y + cos((value * 0.008f + m.phase) * m.speed) * 0.08f) * h
                 val dx = px - qx
                 val dy = py - qy
-                if (dx * dx + dy * dy < radiusSq) {
+                if (dx * dx + dy * dy < linkRadiusSq) {
                     drawLine(
-                        color = Color(0x3300FFCC),
+                        color = JarvisCyan.copy(alpha = 0.10f),
                         start = Offset(px, py),
                         end = Offset(qx, qy),
                         strokeWidth = 1f
@@ -104,19 +111,19 @@ private fun CosmicCanvas(modifier: Modifier, nodes: List<Node>, value: Float) {
             }
 
             drawCircle(
-                color = color.copy(alpha = pulse * 0.85f),
+                color = color.copy(alpha = pulse * 0.35f),
                 radius = n.size * pulse,
                 center = Offset(px, py)
             )
         }
 
         drawCircle(
-            color = Color(0x0D00FFCC),
+            color = JarvisCyan.copy(alpha = 0.035f),
             radius = w * 0.5f,
             center = Offset(w / 2f, h * 0.9f)
         )
         drawCircle(
-            color = Color(0x0800CC88),
+            color = JarvisGreen.copy(alpha = 0.025f),
             radius = w * 0.35f,
             center = Offset(w / 2f, h * 0.92f)
         )
@@ -128,7 +135,15 @@ fun CosmicScreen(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(JarvisBg, Color(0xFF060D16), JarvisBg)
+                )
+            )
+    ) {
         CosmicBackground()
         content()
     }

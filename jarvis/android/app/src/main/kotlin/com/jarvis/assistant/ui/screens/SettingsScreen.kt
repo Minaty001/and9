@@ -1,32 +1,70 @@
 package com.jarvis.assistant.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jarvis.assistant.ui.JarvisUiState
 import com.jarvis.assistant.ui.components.ConnectionPill
-import com.jarvis.assistant.ui.components.PrimaryButton
-import com.jarvis.assistant.ui.theme.*
+import com.jarvis.assistant.ui.components.JarvisCard
+import com.jarvis.assistant.ui.components.JarvisDivider
+import com.jarvis.assistant.ui.theme.JarvisSpacing
+import com.jarvis.assistant.ui.components.ScreenHeader
+import com.jarvis.assistant.ui.components.SectionLabel
+import com.jarvis.assistant.ui.components.SegmentedOptions
+import com.jarvis.assistant.ui.components.SettingSwitchRow
+import com.jarvis.assistant.ui.theme.JarvisAmber
+import com.jarvis.assistant.ui.theme.JarvisCyan
+import com.jarvis.assistant.ui.theme.JarvisDanger
+import com.jarvis.assistant.ui.theme.JarvisDark
+import com.jarvis.assistant.ui.theme.JarvisGreen
+import com.jarvis.assistant.ui.theme.JarvisOutline
+import com.jarvis.assistant.ui.theme.JarvisSurfaceElevated
+import com.jarvis.assistant.ui.theme.JarvisTextMuted
+import com.jarvis.assistant.ui.theme.JarvisTextPrimary
+import com.jarvis.assistant.ui.theme.JarvisTextSecondary
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     uiState: JarvisUiState,
@@ -43,18 +81,24 @@ fun SettingsScreen(
 
     val presets = listOf(
         "Render Cloud" to "https://and9-1.onrender.com",
-        "Emulator (10.0.2.2)" to "http://10.0.2.2:8000",
-        "Localhost (127.0.0.1)" to "http://127.0.0.1:8000"
+        "Emulator" to "http://10.0.2.2:8000",
+        "Localhost" to "http://127.0.0.1:8000"
     )
-
     val rates = listOf(0.8f to "0.8x", 1.0f to "1.0x", 1.2f to "1.2x", 1.5f to "1.5x")
+    val rateLabels = rates.map { it.second }
+    val selectedRate = rates.firstOrNull { it.first == uiState.speechRate }?.second ?: "1.0x"
 
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
-            title = { Text("Clear Conversation Memory?", color = Color.White) },
-            text = { Text("This will remove all stored conversation turns from local memory.", color = JarvisTextSecondary) },
-            containerColor = JarvisCard,
+            title = { Text("Clear conversation memory?", color = JarvisTextPrimary) },
+            text = {
+                Text(
+                    "This removes all stored conversation turns from local memory.",
+                    color = JarvisTextSecondary
+                )
+            },
+            containerColor = JarvisSurfaceElevated,
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -62,7 +106,7 @@ fun SettingsScreen(
                         showClearDialog = false
                     }
                 ) {
-                    Text("Clear", color = JarvisRed)
+                    Text("Clear", color = JarvisDanger)
                 }
             },
             dismissButton = {
@@ -76,317 +120,256 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        // Top Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = JarvisCyan)
-            }
-            Text(
-                "Settings & Config",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Spacer(Modifier.weight(1f))
-            ConnectionPill(uiState.connectionState)
-        }
-
-        Spacer(Modifier.height(12.dp))
+        ScreenHeader(
+            title = "Settings",
+            subtitle = "Gateway, voice and memory",
+            onBack = onBack,
+            trailing = { ConnectionPill(uiState.connectionState) }
+        )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(JarvisSpacing.md)
         ) {
-            // 1. Backend Gateway Configuration Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = JarvisCard,
-                border = BorderStroke(1.dp, JarvisGlow),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Cloud, contentDescription = null, tint = JarvisCyan, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "Backend API Gateway",
-                            color = JarvisCyan,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
+            JarvisCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Cloud,
+                        contentDescription = null,
+                        tint = JarvisCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(JarvisSpacing.xs))
+                    Text(
+                        "Backend gateway",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = JarvisTextPrimary
+                    )
+                }
+
+                Spacer(Modifier.height(JarvisSpacing.sm))
+
+                OutlinedTextField(
+                    value = urlInput,
+                    onValueChange = { urlInput = it },
+                    label = { Text("Base URL") },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = JarvisCyan,
+                        unfocusedBorderColor = JarvisOutline,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = JarvisCyan,
+                        focusedLabelColor = JarvisCyan,
+                        unfocusedLabelColor = JarvisTextMuted
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(Modifier.height(JarvisSpacing.xs))
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.xs)) {
+                    items(presets) { (label, presetUrl) ->
+                        val isSelected = urlInput == presetUrl
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { urlInput = presetUrl },
+                            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = JarvisCyan.copy(alpha = 0.16f),
+                                selectedLabelColor = JarvisCyan,
+                                containerColor = JarvisSurfaceElevated,
+                                labelColor = JarvisTextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSelected,
+                                borderColor = if (isSelected) JarvisCyan else JarvisOutline
+                            )
                         )
                     }
+                }
 
-                    Spacer(Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = urlInput,
-                        onValueChange = { urlInput = it },
-                        label = { Text("Base URL", color = JarvisTextSecondary, fontSize = 12.sp) },
-                        singleLine = true,
-                        colors = TextFieldDefaults.outlinedTextFieldColors(
-                            focusedBorderColor = JarvisCyan,
-                            unfocusedBorderColor = JarvisGlow,
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            cursorColor = JarvisCyan
+                if (uiState.pingResult != null || uiState.isPinging) {
+                    Spacer(Modifier.height(JarvisSpacing.xs))
+                    val online = uiState.pingResult?.contains("Online") == true
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (online) {
+                            JarvisGreen.copy(alpha = 0.10f)
+                        } else {
+                            JarvisAmber.copy(alpha = 0.10f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            (if (online) JarvisGreen else JarvisAmber).copy(alpha = 0.4f)
                         ),
                         modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Text("Quick Presets:", color = JarvisTextSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(presets) { (label, presetUrl) ->
-                            val isSelected = urlInput == presetUrl
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { urlInput = presetUrl },
-                                label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = JarvisBlue.copy(alpha = 0.25f),
-                                    selectedLabelColor = JarvisCyan,
-                                    containerColor = JarvisCard,
-                                    labelColor = JarvisTextSecondary
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isSelected,
-                                    borderColor = if (isSelected) JarvisCyan else JarvisGlow
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            if (uiState.isPinging) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = JarvisCyan
                                 )
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // Ping indicator
-                    if (uiState.pingResult != null || uiState.isPinging) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = JarvisDark,
-                            border = BorderStroke(1.dp, JarvisGlow),
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (uiState.isPinging) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = JarvisCyan
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Testing connection…", color = JarvisTextSecondary, fontSize = 13.sp)
-                                } else {
-                                    Icon(
-                                        Icons.Filled.NetworkCheck,
-                                        contentDescription = null,
-                                        tint = if (uiState.pingResult?.contains("Online") == true) JarvisGreen else JarvisAmber,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        uiState.pingResult ?: "",
-                                        color = if (uiState.pingResult?.contains("Online") == true) JarvisGreen else JarvisAmber,
-                                        fontSize = 13.sp
-                                    )
-                                }
+                                Spacer(Modifier.width(JarvisSpacing.xs))
+                                Text(
+                                    "Testing connection\u2026",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = JarvisTextSecondary
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Filled.NetworkCheck,
+                                    contentDescription = null,
+                                    tint = if (online) JarvisGreen else JarvisAmber,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(JarvisSpacing.xs))
+                                Text(
+                                    uiState.pingResult.orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (online) JarvisGreen else JarvisAmber
+                                )
                             }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { onPingBackend(urlInput) },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = JarvisCyan),
-                            modifier = Modifier.weight(1f).height(44.dp)
-                        ) {
-                            Text("Test Ping", fontSize = 13.sp)
-                        }
-
-                        Button(
-                            onClick = { onUpdateBackendUrl(urlInput) },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = JarvisBlue),
-                            modifier = Modifier.weight(1f).height(44.dp)
-                        ) {
-                            Text("Save & Apply", color = JarvisDark, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-            }
 
-            // 2. Voice & Speech Synthesis Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = JarvisCard,
-                border = BorderStroke(1.dp, JarvisGlow),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = JarvisCyan, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "Voice & Speech Engine",
-                            color = JarvisCyan,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                Spacer(Modifier.height(JarvisSpacing.sm))
 
-                    Spacer(Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Voice Response (TTS)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            Text("Speak assistant answers aloud", color = JarvisTextSecondary, fontSize = 12.sp)
-                        }
-                        Switch(
-                            checked = uiState.isTtsEnabled,
-                            onCheckedChange = onToggleTts,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = JarvisCyan,
-                                checkedTrackColor = JarvisBlue.copy(alpha = 0.4f),
-                                uncheckedThumbColor = JarvisTextSecondary,
-                                uncheckedTrackColor = JarvisDark
-                            )
-                        )
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-
-                    Text("Speech Rate:", color = JarvisTextSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rates.forEach { (rate, label) ->
-                            val isSelected = uiState.speechRate == rate
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) JarvisBlue.copy(alpha = 0.25f) else JarvisDark,
-                                border = BorderStroke(1.dp, if (isSelected) JarvisCyan else JarvisGlow),
-                                onClick = { onSelectSpeechRate(rate) },
-                                modifier = Modifier.weight(1f).height(36.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        label,
-                                        color = if (isSelected) JarvisCyan else JarvisTextSecondary,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-
-                    Text("Wake Word Sensitivity:", color = JarvisTextSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    val sensitivities = listOf("Low", "Balanced", "High")
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        sensitivities.forEach { sensitivity ->
-                            val isSelected = uiState.wakeSensitivity == sensitivity
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) JarvisBlue.copy(alpha = 0.25f) else JarvisDark,
-                                border = BorderStroke(1.dp, if (isSelected) JarvisCyan else JarvisGlow),
-                                onClick = { onSelectWakeSensitivity(sensitivity) },
-                                modifier = Modifier.weight(1f).height(36.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        sensitivity,
-                                        color = if (isSelected) JarvisCyan else JarvisTextSecondary,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                }
-            }
-
-            // 3. Local Memory & History Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = JarvisCard,
-                border = BorderStroke(1.dp, JarvisGlow),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Delete, contentDescription = null, tint = JarvisRed, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "Memory & Cache",
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "${uiState.messages.size} conversation turns stored in local cache.",
-                        color = JarvisTextSecondary,
-                        fontSize = 13.sp
-                    )
-
-                    Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.xs)
+                ) {
                     OutlinedButton(
-                        onClick = { showClearDialog = true },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = JarvisRed),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                        onClick = { onPingBackend(urlInput) },
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, JarvisCyan.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = JarvisCyan),
+                        modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("Clear Local History", fontSize = 13.sp)
+                        Text("Test ping", style = MaterialTheme.typography.labelLarge)
+                    }
+                    Button(
+                        onClick = { onUpdateBackendUrl(urlInput) },
+                        shape = MaterialTheme.shapes.small,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = JarvisCyan,
+                            contentColor = JarvisDark
+                        ),
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Text("Save", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
 
-            // 4. About & Version Info
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = JarvisCard.copy(alpha = 0.5f),
-                border = BorderStroke(1.dp, JarvisGlow),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("JARVIS Android Runtime", color = JarvisCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Version: 1.0.0 • Target SDK: 34 (Android 14)", color = JarvisTextSecondary, fontSize = 12.sp)
-                    Text("Pipeline: On-Device Voice → Level-1 Deterministic Engine → Cloud Brain", color = JarvisTextSecondary, fontSize = 12.sp)
+            JarvisCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.VolumeUp,
+                        contentDescription = null,
+                        tint = JarvisCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(JarvisSpacing.xs))
+                    Text(
+                        "Voice and speech",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = JarvisTextPrimary
+                    )
+                }
+
+                SettingSwitchRow(
+                    title = "Voice responses",
+                    subtitle = "Speak assistant answers aloud",
+                    checked = uiState.isTtsEnabled,
+                    onCheckedChange = onToggleTts
+                )
+
+                JarvisDivider()
+
+                SectionLabel("Speech rate")
+                SegmentedOptions(
+                    options = rateLabels,
+                    selected = selectedRate,
+                    onSelect = { label ->
+                        rates.firstOrNull { it.second == label }?.first?.let(onSelectSpeechRate)
+                    }
+                )
+
+                Spacer(Modifier.height(JarvisSpacing.sm))
+                SectionLabel("Wake word sensitivity")
+                SegmentedOptions(
+                    options = listOf("Low", "Balanced", "High"),
+                    selected = uiState.wakeSensitivity,
+                    onSelect = onSelectWakeSensitivity
+                )
+            }
+
+            JarvisCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = JarvisDanger,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(JarvisSpacing.xs))
+                    Text(
+                        "Memory and cache",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = JarvisTextPrimary
+                    )
+                }
+                Spacer(Modifier.height(JarvisSpacing.xs))
+                Text(
+                    "${uiState.messages.size} conversation turns stored locally.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JarvisTextSecondary
+                )
+                Spacer(Modifier.height(JarvisSpacing.sm))
+                OutlinedButton(
+                    onClick = { showClearDialog = true },
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, JarvisDanger.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = JarvisDanger),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Clear local history", style = MaterialTheme.typography.labelLarge)
                 }
             }
+
+            JarvisCard {
+                Text(
+                    "JARVIS Android Runtime",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = JarvisCyan
+                )
+                Spacer(Modifier.height(JarvisSpacing.xxs))
+                Text(
+                    "Version 1.0.0 \u00b7 Target SDK 34",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JarvisTextSecondary
+                )
+                Text(
+                    "Pipeline: on-device voice \u2192 deterministic engine \u2192 cloud brain",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JarvisTextSecondary
+                )
+            }
+
+            Spacer(Modifier.height(JarvisSpacing.lg))
         }
     }
 }

@@ -1,41 +1,60 @@
 package com.jarvis.assistant.ui.screens
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import android.Manifest
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicNone
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsSuggest
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.jarvis.assistant.ui.JarvisUiState
-import com.jarvis.assistant.voice.VoiceState
+import com.jarvis.assistant.ui.components.ConnectionPill
+import com.jarvis.assistant.ui.components.JarvisBanner
+import com.jarvis.assistant.ui.components.JarvisBottomBar
+import com.jarvis.assistant.ui.components.JarvisCard
+import com.jarvis.assistant.ui.components.JarvisNavItem
+import com.jarvis.assistant.ui.components.JarvisToggleChip
+import com.jarvis.assistant.ui.components.MetricChip
+import com.jarvis.assistant.ui.components.QuickActionCard
+import com.jarvis.assistant.ui.components.SectionLabel
+import com.jarvis.assistant.ui.components.VoiceOrb
+import com.jarvis.assistant.ui.components.voiceStatusText
+import com.jarvis.assistant.ui.components.voiceStatusTone
+import com.jarvis.assistant.ui.permissions.AllPermissions
+import com.jarvis.assistant.ui.theme.JarvisCyan
+import com.jarvis.assistant.ui.theme.JarvisSpacing
+import com.jarvis.assistant.ui.theme.JarvisTextPrimary
+import com.jarvis.assistant.ui.theme.JarvisTextSecondary
 
-// --- COLOR PALETTE ---
-val BgColor = Color(0xFF040812) // Deep dark blue/black
-val CyanGlow = Color(0xFF00E5FF) // Neon Cyan
-val DarkCardBg = Color(0xFF071B26) // Slightly lighter dark blue for cards
-val TextGray = Color(0xFFA0B4C4)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     uiState: JarvisUiState,
@@ -52,9 +71,7 @@ fun HomeScreen(
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        if (isGranted) {
-            onStartListening()
-        }
+        if (isGranted) onStartListening()
     }
 
     val handleMicClick = {
@@ -66,14 +83,16 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = BgColor,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
-            JarvisBottomNavigation(
-                onHome = {},
-                onData = onOpenMemory,
-                onMap = onOpenProviders,
-                onCommunication = onOpenConversation,
-                onSettings = onOpenSettings
+            JarvisBottomBar(
+                listOf(
+                    JarvisNavItem("Home", Icons.Filled.Home, true) {},
+                    JarvisNavItem("Memory", Icons.Filled.Storage, false, onOpenMemory),
+                    JarvisNavItem("Models", Icons.Filled.Cloud, false, onOpenProviders),
+                    JarvisNavItem("Chat", Icons.Filled.ChatBubbleOutline, false, onOpenConversation),
+                    JarvisNavItem("Settings", Icons.Filled.Settings, false, onOpenSettings)
+                )
             )
         }
     ) { paddingValues ->
@@ -85,385 +104,193 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(JarvisSpacing.md))
 
-            // 1. HEADER SECTION
-            Text(
-                text = "JARVIS",
-                color = CyanGlow,
-                fontSize = 40.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 4.sp
-            )
-            Text(
-                text = "Personal AI Assistant",
-                color = TextGray,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-
-            // Setup Required Banner if permissions are missing
-            if (!uiState.permissionState.allRequiredGranted) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF261907),
-                    border = BorderStroke(1.dp, Color(0xFFFFB020)),
-                    onClick = onOpenPermissions,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 20.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = Color(0xFFFFB020),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Setup Required",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Tap to grant permissions (${uiState.permissionState.grantedCount}/9 active)",
-                                color = TextGray,
-                                fontSize = 11.sp
-                            )
-                        }
-                        Icon(
-                            Icons.Filled.ChevronRight,
-                            contentDescription = null,
-                            tint = Color(0xFFFFB020),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "JARVIS",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = JarvisCyan,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "Personal AI assistant",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = JarvisTextSecondary
+                    )
                 }
-            } else {
-                Spacer(modifier = Modifier.height(12.dp))
+                ConnectionPill(uiState.connectionState)
             }
 
-            // 2. CENTRAL ORB / LISTENING SECTION
-            val statusText = when (uiState.voiceState) {
-                VoiceState.DISABLED       -> "WAKE WORD OFF"
-                VoiceState.WAKE_LISTENING -> "SAY 'HEY JARVIS'"
-                VoiceState.ACKNOWLEDGING  -> "YES BOSS..."
-                VoiceState.COMMAND_LISTENING -> "LISTENING..."
-                VoiceState.RECOVERING     -> "RECOVERING..."
-                VoiceState.WAKE           -> "SAY 'HEY JARVIS'"
-                VoiceState.LISTENING      -> "LISTENING..."
-                VoiceState.PROCESSING     -> "THINKING..."
-                VoiceState.SPEAKING       -> "SPEAKING..."
-                VoiceState.ERROR          -> "RECOVERING..."
-                VoiceState.IDLE           -> if (uiState.wakeListening) "LISTENING FOR WAKE WORD" else "TAP MIC TO SPEAK"
+            if (!uiState.permissionState.allRequiredGranted) {
+                Spacer(Modifier.height(JarvisSpacing.md))
+                JarvisBanner(
+                    title = "Setup required",
+                    message = "Tap to grant permissions (${uiState.permissionState.grantedCount}/${AllPermissions.list.size} active)",
+                    icon = Icons.Filled.Warning,
+                    onClick = onOpenPermissions
+                )
             }
+
+            Spacer(Modifier.height(JarvisSpacing.lg))
 
             Text(
-                text = statusText,
-                color = CyanGlow,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp,
-                modifier = Modifier.padding(bottom = 8.dp)
+                text = voiceStatusText(uiState.voiceState, uiState.wakeListening)
+                    .uppercase(java.util.Locale.getDefault()),
+                style = MaterialTheme.typography.labelMedium,
+                color = voiceStatusTone(uiState.voiceState),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
-            GlowingMicOrb(
+            Spacer(Modifier.height(JarvisSpacing.sm))
+
+            VoiceOrb(
                 voiceState = uiState.voiceState,
                 onClick = handleMicClick
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(Modifier.height(JarvisSpacing.sm))
 
-            // Controls Row: Wake word toggle + Floating Overlay toggle
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Wake-word toggle (offline "Hey Jarvis" detection)
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (uiState.wakeListening) CyanGlow.copy(alpha = 0.2f) else DarkCardBg,
-                    border = BorderStroke(1.dp, if (uiState.wakeListening) CyanGlow else TextGray),
-                    onClick = onToggleWakeListening,
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.Mic,
-                            contentDescription = null,
-                            tint = if (uiState.wakeListening) CyanGlow else TextGray,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            if (uiState.wakeListening) "Wake word ON" else "Wake word OFF",
-                            color = if (uiState.wakeListening) CyanGlow else TextGray,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                // Floating UI Overlay Toggle
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (uiState.isOverlayActive) CyanGlow.copy(alpha = 0.2f) else DarkCardBg,
-                    border = BorderStroke(1.dp, if (uiState.isOverlayActive) CyanGlow else TextGray),
-                    onClick = onToggleOverlay,
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.Layers,
-                            contentDescription = null,
-                            tint = if (uiState.isOverlayActive) CyanGlow else TextGray,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            if (uiState.isOverlayActive) "Overlay ON" else "Floating UI",
-                            color = if (uiState.isOverlayActive) CyanGlow else TextGray,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // 3. GREETING MESSAGE BUBBLE
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CyanGlow, RoundedCornerShape(12.dp))
-                    .background(DarkCardBg, RoundedCornerShape(12.dp))
-                    .clickable { onOpenConversation() }
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = uiState.lastResponse.ifBlank { "Good Morning, user!\nWhat can I assist you with today?" },
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp
+                JarvisToggleChip(
+                    label = if (uiState.wakeListening) "Wake word on" else "Wake word off",
+                    icon = Icons.Filled.Mic,
+                    active = uiState.wakeListening,
+                    onClick = onToggleWakeListening
+                )
+                JarvisToggleChip(
+                    label = if (uiState.isOverlayActive) "Overlay on" else "Floating UI",
+                    icon = Icons.Filled.Layers,
+                    active = uiState.isOverlayActive,
+                    onClick = onToggleOverlay
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(JarvisSpacing.lg))
 
-            // 4. ACTION BUTTONS GRID
-            ActionGrid(
-                onSystemsCheck = { onQuickAction("systems check") },
-                onAnalyzeData = { onQuickAction("analyze data") },
-                onVoiceCommand = onOpenConversation,
-                onHomeControl = { onQuickAction("home control") },
-                onSchedule = { onQuickAction("schedule") }
-            )
+            JarvisCard(onClick = onOpenConversation) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SectionLabel("Assistant", modifier = Modifier.weight(1f))
+                    Text(
+                        "Open chat",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = JarvisCyan
+                    )
+                }
+                Text(
+                    text = uiState.lastResponse.ifBlank {
+                        "Good to see you. What shall we work on today?"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = JarvisTextPrimary,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(JarvisSpacing.lg))
+
+            SectionLabel("Quick actions", modifier = Modifier.fillMaxWidth())
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.sm)
+            ) {
+                QuickActionCard(
+                    icon = Icons.Filled.SettingsSuggest,
+                    title = "Systems check",
+                    subtitle = "Run a device diagnostic",
+                    onClick = { onQuickAction("systems check") },
+                    modifier = Modifier.weight(1f)
+                )
+                QuickActionCard(
+                    icon = Icons.Filled.Analytics,
+                    title = "Analyze data",
+                    subtitle = "Summarise your context",
+                    onClick = { onQuickAction("analyze data") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(JarvisSpacing.sm))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.sm)
+            ) {
+                QuickActionCard(
+                    icon = Icons.Filled.MicNone,
+                    title = "Voice command",
+                    subtitle = "Talk to JARVIS",
+                    onClick = onOpenConversation,
+                    modifier = Modifier.weight(1f)
+                )
+                QuickActionCard(
+                    icon = Icons.Filled.Home,
+                    title = "Home control",
+                    subtitle = "Devices and routines",
+                    onClick = { onQuickAction("home control") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(JarvisSpacing.sm))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.sm)
+            ) {
+                QuickActionCard(
+                    icon = Icons.Filled.CalendarMonth,
+                    title = "Schedule",
+                    subtitle = "Plan your day",
+                    onClick = { onQuickAction("schedule") },
+                    modifier = Modifier.weight(1f)
+                )
+                QuickActionCard(
+                    icon = Icons.Filled.Storage,
+                    title = "Memory",
+                    subtitle = "Browse stored context",
+                    onClick = onOpenMemory,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(JarvisSpacing.lg))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(JarvisSpacing.xs)
+            ) {
+                MetricChip(
+                    label = "Provider",
+                    value = uiState.activeProvider,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricChip(
+                    label = "Environment",
+                    value = uiState.environmentProfile,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricChip(
+                    label = "SNR",
+                    value = "${uiState.audioSnrDb.toInt()} dB",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(JarvisSpacing.xl))
         }
-    }
-}
-
-@Composable
-fun GlowingMicOrb(
-    voiceState: VoiceState = VoiceState.IDLE,
-    onClick: () -> Unit = {}
-) {
-    val isListening = voiceState == VoiceState.LISTENING || voiceState == VoiceState.WAKE
-
-    // Do not keep a 60fps infinite animation running while idle.
-    val scale by animateFloatAsState(
-        targetValue = if (isListening) 1.06f else 1f,
-        animationSpec = tween(250, easing = FastOutSlowInEasing),
-        label = "micScale"
-    )
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(160.dp)
-            .scale(scale)
-            .clickable(onClick = onClick)
-    ) {
-        // Outer glowing rings
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .border(2.dp, CyanGlow.copy(alpha = 0.5f), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(130.dp)
-                .border(4.dp, CyanGlow.copy(alpha = 0.8f), CircleShape)
-        )
-        // Inner Mic Button
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(80.dp)
-                .clip(CircleShape)
-                .background(DarkCardBg)
-                .border(2.dp, CyanGlow, CircleShape)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Mic,
-                contentDescription = "Microphone",
-                tint = Color.White,
-                modifier = Modifier.size(36.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun ActionGrid(
-    onSystemsCheck: () -> Unit,
-    onAnalyzeData: () -> Unit,
-    onVoiceCommand: () -> Unit,
-    onHomeControl: () -> Unit,
-    onSchedule: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ActionCard(
-                icon = Icons.Default.SettingsSuggest,
-                title = "Systems Check",
-                modifier = Modifier.weight(1f),
-                onClick = onSystemsCheck
-            )
-            ActionCard(
-                icon = Icons.Default.Analytics,
-                title = "Analyze Data",
-                modifier = Modifier.weight(1f),
-                onClick = onAnalyzeData
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ActionCard(
-                icon = Icons.Default.MicNone,
-                title = "Voice Command",
-                modifier = Modifier.weight(1f),
-                onClick = onVoiceCommand
-            )
-            ActionCard(
-                icon = Icons.Default.Home,
-                title = "Home Control",
-                modifier = Modifier.weight(1f),
-                onClick = onHomeControl
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ActionCard(
-                icon = Icons.Default.CalendarMonth,
-                title = "Schedule",
-                modifier = Modifier.weight(0.5f),
-                onClick = onSchedule
-            )
-            Spacer(modifier = Modifier.weight(0.5f)) // Empty space to match the layout
-        }
-    }
-}
-
-@Composable
-fun ActionCard(
-    icon: ImageVector,
-    title: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .border(1.dp, CyanGlow, RoundedCornerShape(12.dp))
-            .background(DarkCardBg, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 14.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = CyanGlow,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 13.sp
-        )
-    }
-}
-
-@Composable
-fun JarvisBottomNavigation(
-    onHome: () -> Unit,
-    onData: () -> Unit,
-    onMap: () -> Unit,
-    onCommunication: () -> Unit,
-    onSettings: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(0xFF020409))
-            .border(width = 1.dp, color = CyanGlow.copy(alpha = 0.3f))
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BottomNavItem(icon = Icons.Default.Home, label = "Home", isSelected = true, onClick = onHome)
-        BottomNavItem(icon = Icons.Default.BarChart, label = "Data", isSelected = false, onClick = onData)
-        BottomNavItem(icon = Icons.Default.Place, label = "Map", isSelected = false, onClick = onMap)
-        BottomNavItem(icon = Icons.Default.ChatBubbleOutline, label = "Communication", isSelected = false, onClick = onCommunication)
-        BottomNavItem(icon = Icons.Default.Settings, label = "Settings", isSelected = false, onClick = onSettings)
-    }
-}
-
-@Composable
-fun BottomNavItem(
-    icon: ImageVector,
-    label: String,
-    isSelected: Boolean = false,
-    onClick: () -> Unit = {}
-) {
-    val color = if (isSelected) CyanGlow else TextGray
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = color,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            color = color,
-            fontSize = 10.sp
-        )
     }
 }
